@@ -1,3 +1,12 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
+import pytest
+
+from app.config import settings
+from app.security import decode_token, verify_password
+
+
 def signup(client, email="a@example.com", role="patient", password="password123"):
     return client.post("/auth/signup", json={
         "email": email, "password": password,
@@ -19,3 +28,53 @@ def test_signup_patient_ok_and_no_password_in_response(client):
 def test_duplicate_email_returns_409(client):
     signup(client)
     assert signup(client).status_code == 409
+
+
+def test_signup_strips_full_name(client):
+    response = client.post(
+        "/auth/signup",
+        json={
+            "email": "trim@example.com",
+            "password": "password123",
+            "full_name": "  Test User  ",
+            "role": "patient",
+        },
+    )
+    assert response.status_code == 201
+    assert response.json()["full_name"] == "Test User"
+
+
+def test_signup_rejects_whitespace_only_name(client):
+    response = client.post(
+        "/auth/signup",
+        json={
+            "email": "blank@example.com",
+            "password": "password123",
+            "full_name": "   ",
+            "role": "patient",
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_verify_password_rejects_invalid_hash():
+    assert verify_password("password123", "not-an-argon2-hash") is False
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"exp": datetime.now(timezone.utc) + timedelta(minutes=5)},
+        {"sub": "1"},
+    ],
+)
+def test_decode_token_requires_exp_and_sub(payload):
+    token = jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+    with pytest.raises(jwt.MissingRequiredClaimError):
+        decode_token(token)
+
+
+def test_health_endpoint(client):
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}

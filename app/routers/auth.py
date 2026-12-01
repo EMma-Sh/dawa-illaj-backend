@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..deps import get_current_user
+from ..limiting import limiter
 from ..models import Role, User
 from ..schemas import SignupIn, TokenOut, UserOut
 from ..security import create_access_token, hash_password, verify_password
@@ -14,7 +15,8 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/signup", response_model=UserOut, status_code=201)
-def signup(data: SignupIn, db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def signup(request: Request, data: SignupIn, db: Session = Depends(get_db)):
     role = Role(data.role)
     user = User(
         email=data.email.lower(),
@@ -33,7 +35,12 @@ def signup(data: SignupIn, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenOut)
-def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+@limiter.limit("10/minute")
+def login(
+    request: Request,
+    form: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
     user = db.scalar(select(User).where(User.email == form.username.lower()))
     ok = verify_password(form.password, user.password_hash if user else None)
     if not user or not ok or not user.is_active:

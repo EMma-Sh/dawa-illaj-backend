@@ -1,6 +1,6 @@
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
 class SignupIn(BaseModel):
@@ -10,6 +10,11 @@ class SignupIn(BaseModel):
     role: Literal["patient", "doctor"] = "patient"  # admin signup se nahi banta
     pmdc_number: str | None = Field(default=None, max_length=30)
     specialty: str | None = Field(default=None, max_length=80)
+
+    @field_validator("full_name", mode="before")
+    @classmethod
+    def strip_full_name(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def doctor_needs_pmdc(self):

@@ -1,12 +1,14 @@
 fastapi
 uvicorn[standard]
-sqlalchemy
+sqlalchemy>=2.0,<2.1
 psycopg[binary]
 alembic
 pydantic[email]
+email-validator
 pydantic-settings
 argon2-cffi
 PyJWT
 python-multipart
+slowapi
 pytest
 httpx
