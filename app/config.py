@@ -9,7 +9,11 @@ class Settings(BaseSettings):
     jwt_secret: str
     jwt_expire_minutes: int = 1440
     jwt_algorithm: str = "HS256"
-    cors_origins: str = "http://localhost:3000"  # comma se alag, deploy par badlein
+    cors_origins: str = (
+        "https://mera-ilaj-hub.lovable.app,"
+        "http://localhost:8080,"
+        "http://127.0.0.1:8080"
+    )  # comma se alag; Railway ke CORS_ORIGINS variable se override ho jata hai
 
     @field_validator("database_url", mode="before")
     @classmethod
