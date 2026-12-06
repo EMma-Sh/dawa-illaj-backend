@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 1440
     jwt_algorithm: str = "HS256"
     cors_origins: str = (
+        "https://mera-ilaj-hub-avgu.vercel.app,"
+        "https://mera-ilaj-hub-avgu-o3axlgau-emma-shs-projects.vercel.app,"
         "https://mera-ilaj-hub.vercel.app,"
         "https://mera-ilaj-hub.lovable.app,"
         "http://localhost:8080,"

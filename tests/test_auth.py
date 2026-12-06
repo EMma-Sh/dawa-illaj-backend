@@ -78,3 +78,37 @@ def test_health_endpoint(client):
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "https://mera-ilaj-hub-avgu.vercel.app",
+        "https://mera-ilaj-hub-avgu-o3axlgau-emma-shs-projects.vercel.app",
+        "https://mera-ilaj-hub.vercel.app",
+        "http://localhost:8080",
+        "http://127.0.0.1:8080",
+    ],
+)
+def test_cors_preflight_allows_frontend_origins(client, origin):
+    response = client.options(
+        "/auth/signup",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,accept",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == origin
+    assert "access-control-allow-credentials" not in response.headers
+    allowed_methods = {
+        method.strip()
+        for method in response.headers["access-control-allow-methods"].split(",")
+    }
+    assert {"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"}.issubset(allowed_methods)
+    allowed_headers = response.headers["access-control-allow-headers"].lower()
+    assert {"authorization", "content-type", "accept"}.issubset(
+        {header.strip() for header in allowed_headers.split(",")}
+    )
