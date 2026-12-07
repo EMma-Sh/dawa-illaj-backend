@@ -10,6 +10,7 @@ class SignupIn(BaseModel):
     role: Literal["patient", "doctor"] = "patient"  # admin signup se nahi banta
     pmdc_number: str | None = Field(default=None, max_length=30)
     specialty: str | None = Field(default=None, max_length=80)
+    city: str | None = Field(default=None, max_length=80)
 
     @field_validator("full_name", mode="before")
     @classmethod

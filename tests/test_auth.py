@@ -30,6 +30,49 @@ def test_duplicate_email_returns_409(client):
     assert signup(client).status_code == 409
 
 
+def test_doctor_signup_saves_profile(client, db):
+    response = client.post(
+        "/auth/signup",
+        json={
+            "email": "doctor@example.com",
+            "password": "password123",
+            "full_name": "Doctor Example",
+            "role": "doctor",
+            "pmdc_number": "PMDC-1001",
+            "specialty": "Family medicine",
+            "city": "Lahore",
+        },
+    )
+    assert response.status_code == 201
+    assert response.json()["is_approved"] is False
+
+    from app.models import DoctorProfile
+
+    profile = db.get(DoctorProfile, response.json()["id"])
+    assert profile is not None
+    assert profile.pmdc_number == "PMDC-1001"
+    assert profile.city == "Lahore"
+
+
+def test_duplicate_doctor_pmdc_returns_409(client):
+    doctor_data = {
+        "password": "password123",
+        "full_name": "Doctor Example",
+        "role": "doctor",
+        "pmdc_number": "PMDC-DUPLICATE",
+    }
+    first = client.post(
+        "/auth/signup",
+        json={"email": "first-doctor@example.com", **doctor_data},
+    )
+    second = client.post(
+        "/auth/signup",
+        json={"email": "second-doctor@example.com", **doctor_data},
+    )
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+
 def test_signup_strips_full_name(client):
     response = client.post(
         "/auth/signup",

@@ -7,7 +7,7 @@ from .config import settings
 from .deps import require_role
 from .limiting import limiter
 from .models import Role, User
-from .routers import admin, auth
+from .routers import admin, auth, portal
 
 # Tables ab Alembic banata hai, yahan create_all nahi
 
@@ -24,6 +24,7 @@ app.add_middleware(
 )
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(portal.router)
 
 
 @app.get("/health", tags=["health"])

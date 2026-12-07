@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import get_current_user
 from ..limiting import limiter
-from ..models import Role, User
+from ..models import DoctorProfile, Role, User
 from ..schemas import SignupIn, TokenOut, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
@@ -27,10 +27,22 @@ def signup(request: Request, data: SignupIn, db: Session = Depends(get_db)):
     )
     db.add(user)
     try:
+        if role == Role.doctor:
+            db.flush()
+            db.add(
+                DoctorProfile(
+                    user_id=user.id,
+                    pmdc_number=data.pmdc_number.strip(),
+                    specialty=data.specialty.strip() if data.specialty else None,
+                    city=data.city.strip() if data.city else None,
+                )
+            )
         db.commit()
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "Email already registered")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Email or PMDC number already registered"
+        )
     return user
 
 
